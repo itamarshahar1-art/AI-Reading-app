@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>שף הקריאה</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    /* ==== מסלול תחנות ==== */
+    .track-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin: 20px 0;
+      direction: ltr; /* מסלול משמאל לימין ויזואלית */
+    }
+
+    .track-station {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .track-dot {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 4px solid #ddd;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #bbb;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+
+    .track-dot.active {
+      border-color: #FF6B6B;
+      background: #FF6B6B;
+      color: #fff;
+      transform: scale(1.25);
+      box-shadow: 0 0 18px rgba(255,107,107,0.45);
+    }
+
+    .track-dot.done {
+      border-color: #6BCB77;
+      background: #6BCB77;
+      color: #fff;
+    }
+
+    .track-emoji {
+      font-size: 0.85rem;
+      color: #aaa;
+    }
+
+    .track-line {
+      width: 36px;
+      height: 5px;
+      background: #ddd;
+      border-radius: 3px;
+      margin-bottom: 20px;
+      transition: background 0.4s;
+      flex-shrink: 0;
+    }
+    .track-line.done { background: #6BCB77; }
+
+    /* ==== כרטיס מתכון ==== */
+    .recipe-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+      padding: 28px;
+      margin: 16px 0;
+      border-right: 6px solid #FFD93D;
+    }
+
+    .recipe-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recipe-text {
+      font-size: 2rem;
+      font-weight: 600;
+      line-height: 2.4;
+      direction: rtl;
+      white-space: pre-line;
+    }
+
+    /* ==== שאלה ==== */
+    .question-box {
+      background: #FFF9F0;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin: 16px 0 12px;
+      border-right: 5px solid #FF6B6B;
+      direction: rtl;
+    }
+
+    /* ==== אנימציית בישול ==== */
+    .cooking-anim {
+      text-align: center;
+      font-size: 4rem;
+      margin: 24px 0 8px;
+      animation: cookingAnim 0.6s ease infinite;
+    }
+
+    @keyframes cookingAnim {
+      0%   { transform: rotate(-12deg); }
+      50%  { transform: rotate(12deg); }
+      100% { transform: rotate(-12deg); }
+    }
+
+    /* ==== מסך סיום ==== */
+    .finish-screen {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .finish-emoji {
+      font-size: 5rem;
+      display: block;
+      margin-bottom: 14px;
+      animation: pop 0.5s ease;
+    }
+
+    .meal-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      font-size: 2.2rem;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .attempts-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .attempt-heart { font-size: 1.8rem; transition: all 0.3s; }
+    .attempt-heart.lost { filter: grayscale(1); opacity: 0.35; }
+
+    .next-btn-wrap { text-align: center; margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<!-- פס עליון -->
+<div class="top-bar">
+  <button class="back-btn" onclick="goHome()">→ בית</button>
+  <div class="logo">👩‍🍳 שף הקריאה</div>
+  <div class="points-display">💫 <span id="top-points">0</span></div>
+</div>
+
+<!-- ==== מסך משחק ==== -->
+<div id="game-screen" class="game-container">
+
+  <!-- מסלול תחנות -->
+  <div class="track-wrap" id="track-wrap"></div>
+
+  <!-- אנימציית בישול (מוצגת אחרי תשובה נכונה) -->
+  <div class="cooking-anim hidden" id="cooking-anim">🍳</div>
+
+  <!-- כרטיס מתכון -->
+  <div class="recipe-card animate-in" id="recipe-card">
+    <div class="recipe-title" id="recipe-title"></div>
+    <div class="recipe-text"  id="recipe-text"></div>
+  </div>
+
+  <!-- שאלה -->
+  <div class="question-box" id="question-box"></div>
+
+  <!-- לבבות -->
+  <div class="attempts-row">
+    <span class="attempt-heart" id="h1">❤️</span>
+    <span class="attempt-heart" id="h2">❤️</span>
+  </div>
+
+  <!-- אפשרויות תשובה -->
+  <div class="choices-grid" id="choices-grid"></div>
+
+  <!-- משוב -->
+  <div class="feedback-box" id="feedback-box"></div>
+
+  <!-- כפתור המשך -->
+  <div class="next-btn-wrap hidden" id="next-btn-wrap">
+    <button class="btn btn-primary btn-lg" id="next-btn" onclick="nextStation()">
+      לתחנה הבאה ←
+    </button>
+  </div>
+
+</div>
+
+<!-- ==== מסך סיום ==== -->
+<div id="finish-screen" class="game-container hidden">
+  <div class="finish-screen">
+    <span class="finish-emoji">🏆</span>
+    <h1 style="color:#FF6B6B; margin-bottom:8px">הכנת ארוחה שלמה!</h1>
+    <p style="font-size:1.2rem; color:#666; margin-bottom:16px">את ממש שף הקריאה שלנו!</p>
+
+    <!-- אמוג'י של כל המנות שהוכנו -->
+    <div class="meal-row" id="meal-row"></div>
+
+    <div style="font-size:3rem; font-weight:900; color:#FF6B6B; margin:16px 0">
+      <span id="res-points">0</span> נקודות
+    </div>
+    <div id="res-stars" style="font-size:2.2rem; margin-bottom:8px"></div>
+    <div style="font-size:1.1rem; color:#888">
+      <span id="res-correct">0</span> / 5 תחנות הושלמו נכון
+    </div>
+
+    <div class="results-buttons" style="margin-top:28px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-primary btn-lg" onclick="restartGame()">שוב 🔄</button>
+      <button class="btn btn-secondary btn-lg" onclick="goHome()">בית 🏠</button>
+    </div>
+  </div>
+</div>
+
+<!-- סרגל ניקוד תחתון -->
+<div class="score-bar">
+  <span>ניקוד סשן:</span>
+  <span class="current-score" id="session-score">0</span>
+</div>
+
+<script src="../data/words.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/progress.js"></script>
+<script>
+  const TOTAL_STATIONS = 5;
+
+  let progress;
+  let stations = [];
+  let currentStation = 0;
+  let sessionPoints = 0;
+  let attempts = 0;
+  let answered = false;
+  let correctCount = 0;
+
+  function init() {
+    progress = loadProgress();
+    progress = checkAndUpdateStreak(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+
+    stations = shuffleArray(CHEF_STATIONS).slice(0, TOTAL_STATIONS);
+    currentStation = 0;
+    sessionPoints = 0;
+    correctCount = 0;
+    answered = false;
+
+    document.getElementById('session-score').textContent = 0;
+    document.getElementById('finish-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('cooking-anim').classList.add('hidden');
+
+    buildTrack();
+    showStation();
+  }
+
+  function buildTrack() {
+    const wrap = document.getElementById('track-wrap');
+    wrap.innerHTML = '';
+    for (let i = 0; i < TOTAL_STATIONS; i++) {
+      const station = document.createElement('div');
+      station.className = 'track-station';
+
+      const dot = document.createElement('div');
+      dot.className = 'track-dot' + (i === 0 ? ' active' : '');
+      dot.id = `track-dot-${i}`;
+      dot.textContent = i + 1;
+
+      const lbl = document.createElement('div');
+      lbl.className = 'track-emoji';
+      lbl.textContent = stations[i].emoji;
+
+      station.appendChild(dot);
+      station.appendChild(lbl);
+      wrap.appendChild(station);
+
+      if (i < TOTAL_STATIONS - 1) {
+        const line = document.createElement('div');
+        line.className = 'track-line';
+        line.id = `track-line-${i}`;
+        line.style.marginBottom = '20px';
+        wrap.appendChild(line);
+      }
+    }
+  }
+
+  function showStation() {
+    const s = stations[currentStation];
+    answered = false;
+    attempts = 0;
+
+    // כותרת ומתכון
+    document.getElementById('recipe-title').innerHTML = `${s.emoji} ${s.title}`;
+    document.getElementById('recipe-text').textContent = s.text;
+    document.getElementById('question-box').textContent = s.question;
+
+    // לבבות
+    document.getElementById('h1').classList.remove('lost');
+    document.getElementById('h2').classList.remove('lost');
+
+    // אנימציית בישול — מסתירים
+    document.getElementById('cooking-anim').classList.add('hidden');
+
+    // בנה אפשרויות
+    const choices = shuffleChoices(s.correct, s.wrong);
+    const grid = document.getElementById('choices-grid');
+    grid.innerHTML = '';
+    choices.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = c.text;
+      btn.dataset.correct = c.isCorrect;
+      btn.onclick = () => handleChoice(btn, c.isCorrect, s.correct);
+      grid.appendChild(btn);
+    });
+
+    // איפוס
+    const fb = document.getElementById('feedback-box');
+    fb.className = 'feedback-box';
+    fb.textContent = '';
+
+    const nextWrap = document.getElementById('next-btn-wrap');
+    nextWrap.classList.add('hidden');
+    document.getElementById('next-btn').textContent =
+      currentStation < TOTAL_STATIONS - 1 ? 'לתחנה הבאה ←' : 'סיום! 🏁';
+
+    // עדכון מסלול
+    updateTrack();
+  }
+
+  function handleChoice(btn, isCorrect, correctWord) {
+    if (answered) return;
+    attempts++;
+
+    if (isCorrect) {
+      answered = true;
+      btn.classList.add('correct-answer');
+      disableAll();
+
+      const pts = attempts === 1 ? 15 : 8;
+      sessionPoints += pts;
+      correctCount++;
+      document.getElementById('session-score').textContent = sessionPoints;
+
+      showFeedback(true, pts);
+
+      // אנימציית בישול!
+      const animEl = document.getElementById('cooking-anim');
+      animEl.textContent = stations[currentStation].emoji;
+      animEl.classList.remove('hidden');
+
+      // עדכן נקודת המסלול ל-done
+      markStationDone(currentStation);
+
+      document.getElementById('next-btn-wrap').classList.remove('hidden');
+
+    } else {
+      btn.classList.add('wrong-answer');
+      btn.disabled = true;
+
+      if (attempts === 1) {
+        document.getElementById('h1').classList.add('lost');
+        showFeedback(false, 0);
+      } else {
+        document.getElementById('h2').classList.add('lost');
+        answered = true;
+        disableAll();
+        document.querySelectorAll('.choice-btn').forEach(b => {
+          if (b.dataset.correct === 'true') b.classList.add('correct-answer');
+        });
+        showFeedback(false, 0, true);
+        markStationDone(currentStation);
+        document.getElementById('next-btn-wrap').classList.remove('hidden');
+      }
+    }
+  }
+
+  function markStationDone(idx) {
+    const dot = document.getElementById(`track-dot-${idx}`);
+    if (dot) { dot.classList.remove('active'); dot.classList.add('done'); dot.textContent = '✓'; }
+    const line = document.getElementById(`track-line-${idx}`);
+    if (line) line.classList.add('done');
+    // הבאה — active
+    const nextDot = document.getElementById(`track-dot-${idx + 1}`);
+    if (nextDot) nextDot.classList.add('active');
+  }
+
+  function updateTrack() {
+    for (let i = 0; i < TOTAL_STATIONS; i++) {
+      const dot  = document.getElementById(`track-dot-${i}`);
+      const line = document.getElementById(`track-line-${i}`);
+      if (!dot) continue;
+      dot.classList.remove('active', 'done');
+      if (line) line.classList.remove('done');
+
+      if (i < currentStation) {
+        dot.classList.add('done');
+        dot.textContent = '✓';
+        if (line) line.classList.add('done');
+      } else if (i === currentStation) {
+        dot.classList.add('active');
+        dot.textContent = i + 1;
+      } else {
+        dot.textContent = i + 1;
+      }
+    }
+  }
+
+  function showFeedback(correct, pts, final = false) {
+    const fb = document.getElementById('feedback-box');
+    if (correct) {
+      fb.className = 'feedback-box success visible';
+      fb.textContent = `✅ נכון! +${pts} נקודות 🍳`;
+    } else if (final) {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ ניסיון נוסף בפעם הבאה!';
+    } else {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ לא נכון — נסי שוב!';
+    }
+  }
+
+  function disableAll() {
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  }
+
+  function nextStation() {
+    currentStation++;
+    if (currentStation >= TOTAL_STATIONS) {
+      showFinish();
+    } else {
+      showStation();
+    }
+  }
+
+  function showFinish() {
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('finish-screen').classList.remove('hidden');
+
+    document.getElementById('res-points').textContent  = sessionPoints;
+    document.getElementById('res-correct').textContent = correctCount;
+
+    // מנות שהוכנו
+    const mealRow = document.getElementById('meal-row');
+    mealRow.innerHTML = '';
+    stations.forEach(s => {
+      const span = document.createElement('span');
+      span.textContent = s.emoji;
+      mealRow.appendChild(span);
+    });
+
+    // כוכבים
+    const stars = correctCount >= 5 ? 3 : correctCount >= 3 ? 2 : 1;
+    document.getElementById('res-stars').textContent = '⭐'.repeat(stars);
+
+    // שמירה
+    progress = addPoints(progress, sessionPoints);
+    progress.chefCompleted = true;
+    const newBadges = checkNewBadges(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+    newBadges.forEach(b => setTimeout(() => alert(`🏅 תג חדש: ${b.emoji} ${b.label}!`), 600));
+  }
+
+  function restartGame() {
+    document.getElementById('finish-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    init();
+  }
+
+  function goHome() { window.location.href = '../index.html'; }
+
+  init();
+</script>
+</body>
+</html>

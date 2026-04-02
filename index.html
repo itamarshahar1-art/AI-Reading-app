@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>פלטפורמת הקריאה</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .streak-banner {
+      background: linear-gradient(135deg, #FF6B6B, #FFD93D);
+      color: #fff;
+      text-align: center;
+      padding: 14px 20px;
+      border-radius: 18px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin: 16px 0;
+      box-shadow: 0 4px 16px rgba(255,107,107,0.3);
+      animation: pop 0.5s ease;
+    }
+    .daily-done-banner {
+      background: linear-gradient(135deg, #6BCB77, #4ECDC4);
+      color: #fff;
+      text-align: center;
+      padding: 14px 20px;
+      border-radius: 18px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 16px 0;
+      animation: pop 0.5s ease;
+    }
+    .level-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #C77DFF, #FF6B6B);
+      color: #fff;
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .new-badge-popup {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #FFD93D, #FFB347);
+      color: #2D2D2D;
+      padding: 16px 24px;
+      border-radius: 18px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      z-index: 999;
+      animation: slideIn 0.4s ease, fadeOut 0.4s ease 3s forwards;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to   { transform: translateX(0);   opacity: 1; }
+    }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==== מסך הגדרת שם (מוצג רק בפעם הראשונה) ==== -->
+<div id="name-setup-screen" class="hidden">
+  <div class="name-setup">
+    <span style="font-size:4rem">🌟</span>
+    <h1 style="margin-top:16px; color:#FF6B6B">ברוכה הבאה!</h1>
+    <p style="font-size:1.2rem; color:#666; margin-top:10px">איך קוראים לך?</p>
+    <input
+      type="text"
+      id="name-input"
+      class="name-input"
+      placeholder="הקלידי את שמך כאן"
+      maxlength="20"
+      autocomplete="off"
+    />
+    <button class="btn btn-primary btn-lg" onclick="setName()">בואי נתחיל! 🚀</button>
+  </div>
+</div>
+
+<!-- ==== מסך בית ==== -->
+<div id="home-screen" class="hidden">
+
+  <!-- פס עליון -->
+  <div class="top-bar">
+    <div class="logo">📖 פלטפורמת הקריאה</div>
+    <div class="points-display">
+      ⭐ <span id="top-stars">0</span>
+      &nbsp;|&nbsp;
+      💫 <span id="top-points">0</span> נקודות
+    </div>
+  </div>
+
+  <div class="home-container">
+
+    <!-- ברכה -->
+    <div class="hero-section animate-in">
+      <span class="hero-emoji">📚</span>
+      <h1 class="hero-title" id="greeting-text">שלום!</h1>
+      <div id="level-badge-wrap"></div>
+    </div>
+
+    <!-- באנר רצף / יעד יומי -->
+    <div id="streak-area"></div>
+
+    <!-- סטטוס -->
+    <div class="status-row animate-in">
+      <div class="status-chip">
+        <span class="chip-icon" id="level-emoji-chip">🌱</span>
+        <div>
+          <div class="chip-label">רמה</div>
+          <div id="level-name-chip">מַתְחִיל</div>
+        </div>
+      </div>
+      <div class="status-chip">
+        <span class="chip-icon">⭐</span>
+        <div>
+          <div class="chip-label">כוכבים</div>
+          <div id="stars-chip">0</div>
+        </div>
+      </div>
+      <div class="status-chip">
+        <span class="chip-icon">🔥</span>
+        <div>
+          <div class="chip-label">ימים ברצף</div>
+          <div id="streak-chip">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- פס התקדמות יומי -->
+    <div class="progress-section animate-in">
+      <div class="progress-label">
+        <span>יעד יומי</span>
+        <span><span id="daily-points">0</span> / <span id="daily-goal">80</span> נקודות</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="daily-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- ארבעת המשחקים -->
+    <h2 style="margin-top:32px; margin-bottom:4px">בחרי משחק 🎮</h2>
+    <div class="games-grid animate-in">
+
+      <a href="games/read-match.html" class="game-card game-card-1">
+        <span class="game-card-emoji">🔤</span>
+        <h3>איזו מילה נכונה?</h3>
+        <p>קראי את הניקוד ובחרי נכון</p>
+      </a>
+
+      <a href="games/complete.html" class="game-card game-card-2">
+        <span class="game-card-emoji">✏️</span>
+        <h3>השלם את המשפט</h3>
+        <p>בחרי את המילה החסרה</p>
+      </a>
+
+      <a href="games/memory.html" class="game-card game-card-3">
+        <span class="game-card-emoji">🃏</span>
+        <h3>זיכרון מילים</h3>
+        <p>מצאי זוגות של מילה ותמונה</p>
+      </a>
+
+      <a href="games/chef.html" class="game-card game-card-4">
+        <span class="game-card-emoji">👩‍🍳</span>
+        <h3>שף הקריאה</h3>
+        <p>מסלול בישול עם קריאה</p>
+      </a>
+
+    </div>
+
+    <!-- תגים שנצברו -->
+    <div class="badges-section animate-in" id="badges-section">
+      <h2>התגים שלי 🏅</h2>
+      <div class="badges-row" id="badges-row"></div>
+    </div>
+
+    <!-- כפתור איפוס (מוסתר, להורים) -->
+    <div style="text-align:center; margin-top:48px;">
+      <button class="btn btn-outline btn-sm" onclick="confirmReset()">⚙️ התחלה מחדש</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==== סקריפטים ==== -->
+<script src="data/words.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/progress.js"></script>
+<script>
+  let progress;
+
+  function init() {
+    progress = loadProgress();
+    progress = checkAndUpdateStreak(progress);
+    saveProgress(progress);
+
+    if (!progress.name) {
+      showScreen('name-setup-screen');
+      setTimeout(() => document.getElementById('name-input').focus(), 100);
+    } else {
+      showScreen('home-screen');
+      renderHome();
+    }
+  }
+
+  function showScreen(id) {
+    document.getElementById('name-setup-screen').classList.add('hidden');
+    document.getElementById('home-screen').classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function setName() {
+    const val = document.getElementById('name-input').value.trim();
+    if (!val) { alert('נא להקליד שם'); return; }
+    progress.name = val;
+    saveProgress(progress);
+    showScreen('home-screen');
+    renderHome();
+  }
+
+  function renderHome() {
+    renderTopBar(progress);
+
+    // ברכה
+    const hour = new Date().getHours();
+    let greet = hour < 12 ? 'בוקר טוב' : hour < 18 ? 'צהריים טובים' : 'ערב טוב';
+    document.getElementById('greeting-text').textContent = `${greet}, ${progress.name}! 👋`;
+
+    // תג רמה
+    document.getElementById('level-badge-wrap').innerHTML =
+      `<span class="level-badge">${levelEmoji(progress.level)} רמה ${progress.level} — ${levelName(progress.level)}</span>`;
+
+    // סטטוס chips
+    document.getElementById('level-emoji-chip').textContent = levelEmoji(progress.level);
+    document.getElementById('level-name-chip').textContent  = levelName(progress.level);
+    document.getElementById('stars-chip').textContent  = progress.stars;
+    document.getElementById('streak-chip').textContent = progress.streak;
+
+    // פס יומי
+    const pct = dailyProgressPercent(progress);
+    document.getElementById('daily-points').textContent = progress.dailyPoints;
+    document.getElementById('daily-goal').textContent   = progress.dailyGoal;
+    document.getElementById('daily-bar').style.width    = pct + '%';
+
+    // באנר רצף / יעד
+    const streakArea = document.getElementById('streak-area');
+    let bannerHTML = '';
+    if (progress.streak >= 3) {
+      bannerHTML += `<div class="streak-banner">🔥 ${progress.streak} ימים ברצף! כל הכבוד!</div>`;
+    }
+    if (pct >= 100) {
+      bannerHTML += `<div class="daily-done-banner">🎉 השגת את היעד היומי!</div>`;
+    }
+    streakArea.innerHTML = bannerHTML;
+
+    // תגים
+    renderBadges();
+
+    // בדוק תגים חדשים
+    const newBadges = checkNewBadges(progress);
+    saveProgress(progress);
+    if (newBadges.length) {
+      newBadges.forEach(b => showBadgePopup(b));
+    }
+  }
+
+  function renderBadges() {
+    const row = document.getElementById('badges-row');
+    row.innerHTML = '';
+    for (const badge of BADGES) {
+      const earned = progress.badges.includes(badge.id);
+      const chip = document.createElement('div');
+      chip.className = `badge-chip ${earned ? 'earned' : 'locked'}`;
+      chip.innerHTML = `<span>${badge.emoji}</span> ${badge.label}${earned ? '' : ' 🔒'}`;
+      row.appendChild(chip);
+    }
+  }
+
+  function showBadgePopup(badge) {
+    const popup = document.createElement('div');
+    popup.className = 'new-badge-popup';
+    popup.innerHTML = `${badge.emoji} תג חדש נפתח: ${badge.label}!`;
+    document.body.appendChild(popup);
+    setTimeout(() => popup.remove(), 4000);
+  }
+
+  function confirmReset() {
+    if (confirm('למחוק את כל ההתקדמות ולהתחיל מחדש?')) {
+      resetProgress();
+      location.reload();
+    }
+  }
+
+  // Enter בשדה שם
+  document.addEventListener('DOMContentLoaded', () => {
+    const ni = document.getElementById('name-input');
+    if (ni) ni.addEventListener('keydown', e => { if (e.key === 'Enter') setName(); });
+  });
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>זיכרון מילים</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .memory-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .memory-stats {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 12px 0 20px;
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border-radius: 30px;
+      padding: 10px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .memory-board {
+      display: grid;
+      gap: 10px;
+      margin: 0 auto 100px;
+      max-width: 580px;
+    }
+
+    .memory-card {
+      aspect-ratio: 3/4;
+      cursor: pointer;
+      perspective: 700px;
+    }
+
+    .memory-card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s ease;
+      border-radius: 14px;
+    }
+
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #FF6B6B, #C77DFF);
+      font-size: 1.6rem;
+      color: #fff;
+      user-select: none;
+    }
+
+    .card-back::after { content: '⭐'; }
+
+    .card-front {
+      background: #fff;
+      transform: rotateY(180deg);
+      border: 3px solid #e0e0e0;
+    }
+
+    .card-front.word-card {
+      font-size: clamp(1rem, 3vw, 1.5rem);
+      color: #2D2D2D;
+      padding: 4px;
+      text-align: center;
+      direction: rtl;
+      line-height: 1.3;
+    }
+
+    .card-front.emoji-card { font-size: clamp(1.4rem, 4vw, 2.2rem); }
+
+    .memory-card.matched .card-front {
+      border-color: #6BCB77;
+      background: #f0fff4;
+    }
+
+    .memory-card.wrong-flash .card-front {
+      background: #fff5f5;
+      border-color: #FF6B6B;
+    }
+
+    /* ===== ניצחון ===== */
+    .win-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+
+    .win-card {
+      background: #fff;
+      border-radius: 28px;
+      padding: 48px 40px;
+      text-align: center;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.25);
+      max-width: 420px;
+      width: 90%;
+      animation: pop 0.5s ease;
+    }
+
+    .win-card h1 { font-size: 2.2rem; color: #FF6B6B; margin-bottom: 10px; }
+    .win-stars { font-size: 2.5rem; margin: 14px 0; }
+    .win-score { font-size: 3rem; font-weight: 900; color: #FF6B6B; }
+    .win-moves { font-size: 1.2rem; color: #666; margin-top: 8px; }
+
+    .win-card .results-buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+<!-- פס עליון -->
+<div class="top-bar">
+  <button class="back-btn" onclick="goHome()">→ בית</button>
+  <div class="logo">🃏 זיכרון מילים</div>
+  <div class="points-display">💫 <span id="top-points">0</span></div>
+</div>
+
+<div class="game-container">
+
+  <div class="memory-header">
+    <h2 id="level-label">רמה 1</h2>
+    <p style="color:#888; font-size:1rem">הפכי קלף מילה וקלף תמונה — מצאי זוגות!</p>
+  </div>
+
+  <!-- סטטיסטיקות -->
+  <div class="memory-stats">
+    <div class="stat-chip">🔁 מהלכים: <span id="moves-count">0</span></div>
+    <div class="stat-chip">✅ זוגות: <span id="pairs-found">0</span> / <span id="pairs-total">6</span></div>
+  </div>
+
+  <!-- לוח הקלפים -->
+  <div class="memory-board" id="memory-board"></div>
+
+</div>
+
+<!-- מסך ניצחון -->
+<div class="win-overlay hidden" id="win-overlay">
+  <div class="win-card">
+    <div style="font-size:4rem">🎉</div>
+    <h1>כל הכבוד!</h1>
+    <p style="color:#666; font-size:1.1rem">מצאת את כל הזוגות!</p>
+    <div class="win-stars" id="win-stars">⭐⭐⭐</div>
+    <div class="win-score" id="win-score">50</div>
+    <div style="color:#666; font-size:1.1rem">נקודות</div>
+    <div class="win-moves" id="win-moves"></div>
+    <div class="results-buttons">
+      <button class="btn btn-primary btn-lg" onclick="restartGame()">שוב 🔄</button>
+      <button class="btn btn-secondary btn-lg" onclick="goHome()">בית 🏠</button>
+    </div>
+  </div>
+</div>
+
+<!-- סרגל ניקוד תחתון -->
+<div class="score-bar">
+  <span>ניקוד סשן:</span>
+  <span class="current-score" id="session-score">0</span>
+</div>
+
+<script src="../data/words.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/progress.js"></script>
+<script>
+  let progress;
+  let gameLevel;       // 1/2/3
+  let pairs = [];      // [{word, emoji}] — הזוגות לסשן
+  let cards = [];      // כל הקלפים בסדר הלוח
+  let flipped = [];    // קלפים שהופכו עכשיו (מקסימום 2)
+  let matchedPairs = 0;
+  let moves = 0;
+  let locked = false;  // חוסם לחיצות בזמן אנימציה
+  let sessionPoints = 0;
+
+  // כמה זוגות בכל רמה
+  const PAIR_COUNTS = { 1: 6, 2: 8, 3: 10 };
+  // פריסת הלוח: [עמודות]
+  const GRID_COLS   = { 1: 4, 2: 4, 3: 5 };
+
+  function init() {
+    progress = loadProgress();
+    progress = checkAndUpdateStreak(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+
+    gameLevel = progress.level;
+    const levelKey = `level${gameLevel}`;
+    const pairCount = PAIR_COUNTS[gameLevel] || 6;
+    const allPairs  = MEMORY_PAIRS[levelKey] || MEMORY_PAIRS.level1;
+
+    // בוחרים N זוגות אקראיים
+    pairs = pickRandom(allPairs, pairCount);
+    matchedPairs = 0;
+    moves = 0;
+    sessionPoints = 0;
+    flipped = [];
+    locked = false;
+
+    document.getElementById('level-label').textContent = `רמה ${gameLevel} — ${pairCount} זוגות`;
+    document.getElementById('pairs-total').textContent = pairCount;
+    document.getElementById('pairs-found').textContent = 0;
+    document.getElementById('moves-count').textContent = 0;
+    document.getElementById('session-score').textContent = 0;
+    document.getElementById('win-overlay').classList.add('hidden');
+
+    buildBoard(pairs, pairCount, GRID_COLS[gameLevel] || 4);
+  }
+
+  function buildBoard(pairs, pairCount, cols) {
+    // יוצרים מערך של קלפי מילה וקלפי תמונה
+    const allCards = [];
+    pairs.forEach((pair, idx) => {
+      allCards.push({ type: 'word',  text: pair.word,  pairId: idx });
+      allCards.push({ type: 'emoji', text: pair.emoji, pairId: idx });
+    });
+
+    // ערבוב
+    cards = shuffleArray(allCards);
+
+    const board = document.getElementById('memory-board');
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+    cards.forEach((card, i) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = 'memory-card';
+      cardEl.dataset.index = i;
+      cardEl.innerHTML = `
+        <div class="memory-card-inner">
+          <div class="card-face card-back"></div>
+          <div class="card-face card-front ${card.type === 'word' ? 'word-card' : 'emoji-card'}">
+            ${card.text}
+          </div>
+        </div>`;
+      cardEl.addEventListener('click', () => flipCard(cardEl, i));
+      board.appendChild(cardEl);
+    });
+  }
+
+  function flipCard(cardEl, idx) {
+    if (locked) return;
+    if (cardEl.classList.contains('flipped')) return;
+    if (cardEl.classList.contains('matched')) return;
+    if (flipped.length >= 2) return;
+
+    cardEl.classList.add('flipped');
+    flipped.push({ el: cardEl, idx });
+
+    if (flipped.length === 2) {
+      moves++;
+      document.getElementById('moves-count').textContent = moves;
+      locked = true;
+      setTimeout(checkMatch, 900);
+    }
+  }
+
+  function checkMatch() {
+    const [a, b] = flipped;
+    const cardA = cards[a.idx];
+    const cardB = cards[b.idx];
+
+    if (cardA.pairId === cardB.pairId && cardA.type !== cardB.type) {
+      // זוג נמצא!
+      a.el.classList.add('matched');
+      b.el.classList.add('matched');
+      matchedPairs++;
+      document.getElementById('pairs-found').textContent = matchedPairs;
+
+      const total = PAIR_COUNTS[gameLevel] || 6;
+      if (matchedPairs === total) {
+        setTimeout(showWin, 400);
+      }
+    } else {
+      // לא תואם — הופכים חזרה
+      a.el.classList.remove('flipped');
+      b.el.classList.remove('flipped');
+    }
+
+    flipped = [];
+    locked = false;
+  }
+
+  function showWin() {
+    const pairCount = PAIR_COUNTS[gameLevel] || 6;
+
+    // ניקוד: 50 בסיס + בונוס על מהלכים מינימליים
+    const minMoves  = pairCount; // מינימום אפשרי
+    const bonus     = Math.max(0, (minMoves * 2 - moves) * 3);
+    sessionPoints   = 50 + bonus;
+
+    // כוכבים לפי מהלכים
+    let stars = 1;
+    if (moves <= pairCount * 1.5) stars = 3;
+    else if (moves <= pairCount * 2) stars = 2;
+
+    document.getElementById('win-stars').textContent = '⭐'.repeat(stars);
+    document.getElementById('win-score').textContent  = sessionPoints;
+    document.getElementById('win-moves').textContent  = `מהלכים: ${moves}`;
+    document.getElementById('session-score').textContent = sessionPoints;
+    document.getElementById('win-overlay').classList.remove('hidden');
+
+    // שמירה
+    progress = addPoints(progress, sessionPoints);
+    progress.memoryWins = (progress.memoryWins || 0) + 1;
+    const newBadges = checkNewBadges(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+    newBadges.forEach(b => setTimeout(() => alert(`🏅 תג חדש: ${b.emoji} ${b.label}!`), 600));
+  }
+
+  function restartGame() {
+    init();
+  }
+
+  function goHome() { window.location.href = '../index.html'; }
+
+  init();
+</script>
+</body>
+</html>

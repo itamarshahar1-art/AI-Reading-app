@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>איזו מילה נכונה?</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .attempts-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .attempt-heart {
+      font-size: 1.8rem;
+      transition: all 0.3s;
+    }
+    .attempt-heart.lost { filter: grayscale(1); opacity: 0.35; }
+
+    .next-btn-wrap {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .results-breakdown {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-width: 360px;
+      margin: 16px auto;
+    }
+    .result-item {
+      text-align: center;
+      font-size: 1.8rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- פס עליון -->
+<div class="top-bar">
+  <button class="back-btn" onclick="goHome()">→ בית</button>
+  <div class="logo">🔤 איזו מילה נכונה?</div>
+  <div class="points-display">💫 <span id="top-points">0</span></div>
+</div>
+
+<!-- ==== מסך המשחק ==== -->
+<div id="game-screen" class="game-container">
+
+  <!-- ספירת שאלות ונקודות -->
+  <div class="question-counter">
+    שאלה <span id="q-num">1</span> מתוך <span id="q-total">10</span>
+  </div>
+  <div class="question-dots" id="q-dots"></div>
+
+  <!-- לבבות (ניסיונות) -->
+  <div class="attempts-row" id="hearts-row">
+    <span class="attempt-heart" id="h1">❤️</span>
+    <span class="attempt-heart" id="h2">❤️</span>
+  </div>
+
+  <!-- אמוג'י -->
+  <span class="emoji-display" id="emoji-display">🐶</span>
+
+  <!-- שלוש אפשרויות -->
+  <div class="choices-grid" id="choices-grid"></div>
+
+  <!-- משוב -->
+  <div class="feedback-box" id="feedback-box"></div>
+
+  <!-- כפתור המשך -->
+  <div class="next-btn-wrap hidden" id="next-btn-wrap">
+    <button class="btn btn-primary btn-lg" id="next-btn" onclick="nextQuestion()">
+      הבא ←
+    </button>
+  </div>
+
+</div>
+
+<!-- ==== מסך תוצאות ==== -->
+<div id="results-screen" class="game-container hidden">
+  <div class="results-screen">
+    <span class="results-emoji" id="res-emoji">🌟</span>
+    <h1 id="res-msg">כל הכבוד!</h1>
+    <div class="results-score"><span id="res-points">0</span> נקודות</div>
+    <div style="font-size:1.2rem; color:#666; margin-bottom:8px">
+      <span id="res-correct">0</span> / <span id="res-total">10</span> תשובות נכונות
+    </div>
+    <div class="results-stars" id="res-stars"></div>
+
+    <!-- פירוט שאלות -->
+    <div class="results-breakdown" id="res-breakdown"></div>
+
+    <!-- כפתורי סיום -->
+    <div class="results-buttons">
+      <button class="btn btn-primary btn-lg" onclick="restartGame()">שוב 🔄</button>
+      <button class="btn btn-secondary btn-lg" onclick="goHome()">בית 🏠</button>
+    </div>
+  </div>
+</div>
+
+<!-- סרגל ניקוד תחתון -->
+<div class="score-bar">
+  <span>ניקוד סשן:</span>
+  <span class="current-score" id="session-score">0</span>
+</div>
+
+<script src="../data/words.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/progress.js"></script>
+<script>
+  const QUESTIONS_PER_SESSION = 10;
+
+  let progress;
+  let questions = [];
+  let currentIdx = 0;
+  let sessionPoints = 0;
+  let attempts = 0;       // ניסיונות בשאלה הנוכחית (0 = טרם ענה)
+  let results = [];       // 'correct' / 'second' / 'wrong' לכל שאלה
+  let answered = false;
+
+  // ==== אתחול ====
+  function init() {
+    progress = loadProgress();
+    progress = checkAndUpdateStreak(progress);
+    saveProgress(progress);
+
+    document.getElementById('top-points').textContent = progress.totalPoints;
+    questions = pickRandom(GAME1_QUESTIONS, QUESTIONS_PER_SESSION);
+    currentIdx = 0;
+    sessionPoints = 0;
+    results = [];
+
+    buildDots();
+    showQuestion();
+  }
+
+  function buildDots() {
+    const container = document.getElementById('q-dots');
+    container.innerHTML = '';
+    for (let i = 0; i < QUESTIONS_PER_SESSION; i++) {
+      const d = document.createElement('div');
+      d.className = 'q-dot' + (i === 0 ? ' current' : '');
+      d.id = `dot-${i}`;
+      container.appendChild(d);
+    }
+  }
+
+  function showQuestion() {
+    const q = questions[currentIdx];
+    attempts = 0;
+    answered = false;
+
+    // עדכון מונה
+    document.getElementById('q-num').textContent   = currentIdx + 1;
+    document.getElementById('q-total').textContent = QUESTIONS_PER_SESSION;
+
+    // אמוג'י
+    const emojiEl = document.getElementById('emoji-display');
+    emojiEl.textContent = q.emoji;
+    emojiEl.style.animation = 'none';
+    void emojiEl.offsetWidth;
+    emojiEl.style.animation = 'pop 0.3s ease';
+
+    // לבבות
+    document.getElementById('h1').classList.remove('lost');
+    document.getElementById('h2').classList.remove('lost');
+
+    // בניית אפשרויות
+    const choices = shuffleChoices(q.correct, q.wrong);
+    const grid = document.getElementById('choices-grid');
+    grid.innerHTML = '';
+    choices.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = c.text;
+      btn.dataset.correct = c.isCorrect;
+      btn.onclick = () => handleChoice(btn, c.isCorrect, q.correct);
+      grid.appendChild(btn);
+    });
+
+    // איפוס משוב וכפתור המשך
+    const fb = document.getElementById('feedback-box');
+    fb.className = 'feedback-box';
+    fb.textContent = '';
+    document.getElementById('next-btn-wrap').classList.add('hidden');
+    document.getElementById('next-btn').textContent =
+      currentIdx < QUESTIONS_PER_SESSION - 1 ? 'הבא ←' : 'לתוצאות 🏁';
+  }
+
+  function handleChoice(btn, isCorrect, correctWord) {
+    if (answered) return;
+    attempts++;
+
+    if (isCorrect) {
+      answered = true;
+      btn.classList.add('correct-answer');
+      disableAll();
+
+      const pts = attempts === 1 ? 10 : 5;
+      sessionPoints += pts;
+      const res = attempts === 1 ? 'correct' : 'second';
+      results.push(res);
+      updateDot(currentIdx, res === 'correct' ? 'correct' : 'correct');
+
+      showFeedback(true, pts);
+      document.getElementById('session-score').textContent = sessionPoints;
+      document.getElementById('next-btn-wrap').classList.remove('hidden');
+
+    } else {
+      btn.classList.add('wrong-answer');
+      btn.disabled = true;
+
+      if (attempts === 1) {
+        // ניסיון שני
+        loseHeart(1);
+        showFeedback(false, 0);
+      } else {
+        // נגמרו הניסיונות
+        loseHeart(2);
+        answered = true;
+        results.push('wrong');
+        updateDot(currentIdx, 'wrong');
+        disableAll();
+        // מציגים את התשובה הנכונה
+        highlightCorrect(correctWord);
+        showFeedback(false, 0, true);
+        document.getElementById('next-btn-wrap').classList.remove('hidden');
+      }
+    }
+  }
+
+  function loseHeart(n) {
+    document.getElementById(`h${n}`).classList.add('lost');
+  }
+
+  function showFeedback(correct, pts, showAnswer = false) {
+    const fb = document.getElementById('feedback-box');
+    if (correct) {
+      fb.className = 'feedback-box success visible';
+      fb.textContent = pts === 10 ? '✅ מצוין! +10 נקודות' : '✅ נכון! +5 נקודות';
+    } else if (showAnswer) {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ ניסיון נוסף בפעם הבאה!';
+    } else {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ לא נכון — נסי שוב!';
+    }
+  }
+
+  function highlightCorrect(correctWord) {
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      if (btn.dataset.correct === 'true') {
+        btn.classList.add('correct-answer');
+      }
+    });
+  }
+
+  function disableAll() {
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  }
+
+  function updateDot(idx, state) {
+    const dot = document.getElementById(`dot-${idx}`);
+    if (dot) {
+      dot.classList.remove('current', 'correct', 'wrong');
+      dot.classList.add(state);
+    }
+    const next = document.getElementById(`dot-${idx + 1}`);
+    if (next) {
+      next.classList.add('current');
+    }
+  }
+
+  function nextQuestion() {
+    currentIdx++;
+    if (currentIdx >= QUESTIONS_PER_SESSION) {
+      showResults();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function showResults() {
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+
+    const correct = results.filter(r => r === 'correct' || r === 'second').length;
+    const pct = calcPercent(correct, QUESTIONS_PER_SESSION);
+    const end = endMessage(pct);
+
+    document.getElementById('res-emoji').textContent   = end.emoji;
+    document.getElementById('res-msg').textContent     = end.msg;
+    document.getElementById('res-points').textContent  = sessionPoints;
+    document.getElementById('res-correct').textContent = correct;
+    document.getElementById('res-total').textContent   = QUESTIONS_PER_SESSION;
+
+    // כוכבים שנצברו
+    const newStars = Math.floor(sessionPoints / 10);
+    let starsHTML = '';
+    for (let i = 0; i < newStars; i++) starsHTML += '⭐';
+    document.getElementById('res-stars').innerHTML = starsHTML;
+
+    // פירוט
+    const bd = document.getElementById('res-breakdown');
+    bd.innerHTML = '';
+    results.forEach((r, i) => {
+      const div = document.createElement('div');
+      div.className = 'result-item';
+      div.textContent = r === 'correct' ? '✅' : r === 'second' ? '🟡' : '❌';
+      div.title = `שאלה ${i + 1}`;
+      bd.appendChild(div);
+    });
+
+    // שמירה
+    progress = addPoints(progress, sessionPoints);
+    progress = recordSessionScore(progress, pct);
+    const leveledUp = checkLevelUp(progress);
+    const newBadges  = checkNewBadges(progress);
+    saveProgress(progress);
+
+    document.getElementById('top-points').textContent = progress.totalPoints;
+
+    if (leveledUp) {
+      setTimeout(() => alert(`🎉 עלית לרמה ${progress.level} — ${levelName(progress.level)}!`), 500);
+    }
+    newBadges.forEach(b => {
+      setTimeout(() => alert(`🏅 תג חדש: ${b.emoji} ${b.label}!`), 800);
+    });
+  }
+
+  function restartGame() {
+    document.getElementById('results-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    init();
+  }
+
+  function goHome() {
+    window.location.href = '../index.html';
+  }
+
+  init();
+</script>
+</body>
+</html>
