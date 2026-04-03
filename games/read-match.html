@@ -207,6 +207,7 @@
       showFeedback(true, pts);
       document.getElementById('session-score').textContent = sessionPoints;
       document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     } else {
       btn.classList.add('wrong-answer');
@@ -227,6 +228,7 @@
         highlightCorrect(correctWord);
         showFeedback(false, 0, true);
         document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
   }

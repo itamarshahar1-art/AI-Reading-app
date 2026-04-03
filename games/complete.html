@@ -70,6 +70,10 @@
       margin: 16px auto;
     }
     .result-item { text-align: center; font-size: 1.8rem; }
+
+    @media (max-width: 600px) {
+      .sentence-display { font-size: 1.6rem; padding: 18px 16px; }
+    }
   </style>
 </head>
 <body>
@@ -242,6 +246,7 @@
       showFeedback(true, pts);
       document.getElementById('session-score').textContent = sessionPoints;
       document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     } else {
       btn.classList.add('wrong-answer');
@@ -274,6 +279,7 @@
         });
         showFeedback(false, 0, true);
         document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
   }

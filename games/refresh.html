@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סיבוב רענון</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    /* ===== שלבים ===== */
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .stage-pip {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid #ddd;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+      color: #bbb;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+    .stage-pip.active { border-color: var(--coral); background: var(--coral); color: #fff; transform: scale(1.15); }
+    .stage-pip.done   { border-color: var(--green);  background: var(--green);  color: #fff; }
+
+    .stage-line {
+      width: 40px;
+      height: 4px;
+      background: #ddd;
+      border-radius: 2px;
+      transition: background 0.4s;
+    }
+    .stage-line.done { background: var(--green); }
+
+    .stage-label {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    .stage-title {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--coral);
+      margin: 4px 0 18px;
+    }
+
+    /* ===== אוברליי מעבר שלב ===== */
+    .stage-complete-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+
+    .stage-complete-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.2);
+      max-width: 360px;
+      width: 90%;
+      animation: pop 0.4s ease;
+    }
+
+    .stage-complete-card .big-emoji { font-size: 3.5rem; display: block; margin-bottom: 10px; }
+    .stage-complete-card h2 { color: var(--green-dark); font-size: 1.8rem; margin-bottom: 8px; }
+    .stage-complete-card p  { color: var(--text-light); font-size: 1.05rem; }
+
+    /* ===== לבבות ===== */
+    .attempts-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .attempt-heart { font-size: 1.8rem; transition: all 0.3s; }
+    .attempt-heart.lost { filter: grayscale(1); opacity: 0.35; }
+
+    .next-btn-wrap { text-align: center; margin-top: 20px; }
+
+    @media (max-width: 600px) {
+      .stage-line { width: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- פס עליון -->
+<div class="top-bar">
+  <button class="back-btn" onclick="goHome()">→ בית</button>
+  <div class="logo">🔄 סיבוב רענון</div>
+  <div class="points-display">💫 <span id="top-points">0</span></div>
+</div>
+
+<!-- ==== מסך משחק ==== -->
+<div id="game-screen" class="game-container">
+
+  <!-- שלבים -->
+  <div class="stage-bar">
+    <div class="stage-pip active" id="stage-pip-0">א</div>
+    <div class="stage-line"       id="stage-line-0"></div>
+    <div class="stage-pip"        id="stage-pip-1">ב</div>
+    <div class="stage-line"       id="stage-line-1"></div>
+    <div class="stage-pip"        id="stage-pip-2">ג</div>
+  </div>
+  <div class="stage-label" id="stage-label">שלב א׳</div>
+  <div class="stage-title" id="stage-title">מילים קצרות — הברה אחת</div>
+
+  <!-- ספירת שאלות -->
+  <div class="question-counter">
+    שאלה <span id="q-num">1</span> מתוך <span id="q-total">5</span>
+  </div>
+  <div class="question-dots" id="q-dots"></div>
+
+  <!-- לבבות -->
+  <div class="attempts-row">
+    <span class="attempt-heart" id="h1">❤️</span>
+    <span class="attempt-heart" id="h2">❤️</span>
+  </div>
+
+  <!-- אמוג'י -->
+  <span class="emoji-display" id="emoji-display">⭐</span>
+
+  <!-- אפשרויות -->
+  <div class="choices-grid" id="choices-grid"></div>
+
+  <!-- משוב -->
+  <div class="feedback-box" id="feedback-box"></div>
+
+  <!-- כפתור המשך -->
+  <div class="next-btn-wrap hidden" id="next-btn-wrap">
+    <button class="btn btn-primary btn-lg" id="next-btn" onclick="nextQuestion()">הבא ←</button>
+  </div>
+
+</div>
+
+<!-- ==== אוברליי מעבר שלב ==== -->
+<div class="stage-complete-overlay hidden" id="stage-complete-overlay">
+  <div class="stage-complete-card">
+    <span class="big-emoji" id="sc-emoji">🌟</span>
+    <h2 id="sc-title">כל הכבוד!</h2>
+    <p id="sc-desc">עוברים לשלב הבא...</p>
+  </div>
+</div>
+
+<!-- ==== מסך סיום ==== -->
+<div id="results-screen" class="game-container hidden">
+  <div class="results-screen">
+    <span class="results-emoji" id="res-emoji">🌟</span>
+    <h1 id="res-msg">סיימת את סיבוב הרענון!</h1>
+    <div class="results-score"><span id="res-points">0</span> נקודות</div>
+    <div style="font-size:1.2rem; color:#666; margin-bottom:8px">
+      <span id="res-correct">0</span> / 15 תשובות נכונות
+    </div>
+    <div class="results-stars" id="res-stars"></div>
+    <p style="font-size:1.1rem; color:var(--green-dark); font-weight:700; margin-top:16px">
+      💪 עכשיו את מוכנה למשחקים!
+    </p>
+    <div class="results-buttons">
+      <button class="btn btn-primary btn-lg" onclick="restartGame()">שוב 🔄</button>
+      <button class="btn btn-secondary btn-lg" onclick="goHome()">למשחקים 🎮</button>
+    </div>
+  </div>
+</div>
+
+<!-- סרגל ניקוד תחתון -->
+<div class="score-bar">
+  <span>ניקוד סשן:</span>
+  <span class="current-score" id="session-score">0</span>
+</div>
+
+<script src="../data/words.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/progress.js"></script>
+<script>
+  let progress;
+  let currentStage = 0;   // 0 / 1 / 2
+  let currentQ     = 0;   // within stage
+  let sessionPoints = 0;
+  let totalCorrect  = 0;
+  let attempts  = 0;
+  let answered  = false;
+
+  // ==== אתחול ====
+  function init() {
+    progress = loadProgress();
+    progress = checkAndUpdateStreak(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+
+    currentStage  = 0;
+    currentQ      = 0;
+    sessionPoints = 0;
+    totalCorrect  = 0;
+    answered      = false;
+
+    document.getElementById('session-score').textContent = 0;
+    document.getElementById('results-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+
+    updateStagePips();
+    buildDots();
+    showQuestion();
+  }
+
+  function updateStagePips() {
+    for (let i = 0; i < 3; i++) {
+      const pip  = document.getElementById(`stage-pip-${i}`);
+      pip.classList.remove('active', 'done');
+      if (i < currentStage)      pip.classList.add('done');
+      else if (i === currentStage) pip.classList.add('active');
+
+      if (i < 2) {
+        const line = document.getElementById(`stage-line-${i}`);
+        line.classList.toggle('done', i < currentStage);
+      }
+    }
+    const s = REFRESH_STAGES[currentStage];
+    document.getElementById('stage-label').textContent = s.label;
+    document.getElementById('stage-title').textContent = s.description;
+  }
+
+  function buildDots() {
+    const container = document.getElementById('q-dots');
+    container.innerHTML = '';
+    const total = REFRESH_STAGES[currentStage].questions.length;
+    document.getElementById('q-total').textContent = total;
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement('div');
+      d.className = 'q-dot' + (i === 0 ? ' current' : '');
+      d.id = `dot-${i}`;
+      container.appendChild(d);
+    }
+  }
+
+  function showQuestion() {
+    const q = REFRESH_STAGES[currentStage].questions[currentQ];
+    attempts = 0;
+    answered = false;
+
+    document.getElementById('q-num').textContent = currentQ + 1;
+
+    // לבבות
+    document.getElementById('h1').classList.remove('lost');
+    document.getElementById('h2').classList.remove('lost');
+
+    // אמוג'י
+    const emojiEl = document.getElementById('emoji-display');
+    emojiEl.textContent = q.emoji;
+    emojiEl.style.animation = 'none';
+    void emojiEl.offsetWidth;
+    emojiEl.style.animation = 'pop 0.3s ease';
+
+    // אפשרויות
+    const choices = shuffleChoices(q.correct, q.wrong);
+    const grid = document.getElementById('choices-grid');
+    grid.innerHTML = '';
+    choices.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = c.text;
+      btn.dataset.correct = c.isCorrect;
+      btn.onclick = () => handleChoice(btn, c.isCorrect, q.correct);
+      grid.appendChild(btn);
+    });
+
+    // איפוס
+    const fb = document.getElementById('feedback-box');
+    fb.className = 'feedback-box';
+    fb.textContent = '';
+    document.getElementById('next-btn-wrap').classList.add('hidden');
+
+    const isLastInStage = currentQ === REFRESH_STAGES[currentStage].questions.length - 1;
+    const isLastStage   = currentStage === REFRESH_STAGES.length - 1;
+    document.getElementById('next-btn').textContent =
+      (isLastInStage && isLastStage) ? 'סיום! 🏁' : 'הבא ←';
+  }
+
+  function handleChoice(btn, isCorrect, correctWord) {
+    if (answered) return;
+    attempts++;
+
+    if (isCorrect) {
+      answered = true;
+      btn.classList.add('correct-answer');
+      disableAll();
+
+      const pts = attempts === 1 ? 10 : 5;
+      sessionPoints += pts;
+      if (attempts === 1) totalCorrect++;
+      updateDot(currentQ, 'correct');
+      showFeedback(true, pts);
+      document.getElementById('session-score').textContent = sessionPoints;
+      document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    } else {
+      btn.classList.add('wrong-answer');
+      btn.disabled = true;
+
+      if (attempts === 1) {
+        document.getElementById('h1').classList.add('lost');
+        showFeedback(false, 0);
+      } else {
+        document.getElementById('h2').classList.add('lost');
+        answered = true;
+        disableAll();
+        document.querySelectorAll('.choice-btn').forEach(b => {
+          if (b.dataset.correct === 'true') b.classList.add('correct-answer');
+        });
+        updateDot(currentQ, 'wrong');
+        showFeedback(false, 0, true);
+        document.getElementById('next-btn-wrap').classList.remove('hidden');
+        document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }
+
+  function showFeedback(correct, pts, final = false) {
+    const fb = document.getElementById('feedback-box');
+    if (correct) {
+      fb.className = 'feedback-box success visible';
+      fb.textContent = pts === 10 ? '✅ מצוין! קראת את הניקוד נכון! +10' : '✅ נכון! +5';
+    } else if (final) {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ שימי לב לניקוד — ננסה שוב בפעם הבאה!';
+    } else {
+      fb.className = 'feedback-box try-again visible';
+      fb.textContent = '❌ לא נכון — שימי לב לניקוד ונסי שוב!';
+    }
+  }
+
+  function disableAll() {
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  }
+
+  function updateDot(idx, state) {
+    const dot = document.getElementById(`dot-${idx}`);
+    if (dot) { dot.classList.remove('current', 'correct', 'wrong'); dot.classList.add(state); }
+    const next = document.getElementById(`dot-${idx + 1}`);
+    if (next) next.classList.add('current');
+  }
+
+  function nextQuestion() {
+    currentQ++;
+    const stageLen = REFRESH_STAGES[currentStage].questions.length;
+
+    if (currentQ >= stageLen) {
+      if (currentStage >= REFRESH_STAGES.length - 1) {
+        showResults();
+      } else {
+        showStageComplete();
+      }
+    } else {
+      showQuestion();
+    }
+  }
+
+  const STAGE_COMPLETE_MSGS = [
+    { emoji: '🌟', title: 'מעולה!',   desc: 'עוברים לשלב ב׳ — מילים של שתי הברות...' },
+    { emoji: '🎉', title: 'מדהים!',   desc: 'עוברים לשלב ג׳ — מילים ארוכות יותר...' },
+  ];
+
+  function showStageComplete() {
+    // מסמנים שלב כ-done
+    document.getElementById(`stage-pip-${currentStage}`).classList.replace('active', 'done');
+    if (currentStage < 2) document.getElementById(`stage-line-${currentStage}`).classList.add('done');
+
+    const m = STAGE_COMPLETE_MSGS[currentStage];
+    document.getElementById('sc-emoji').textContent = m.emoji;
+    document.getElementById('sc-title').textContent = m.title;
+    document.getElementById('sc-desc').textContent  = m.desc;
+    document.getElementById('stage-complete-overlay').classList.remove('hidden');
+
+    setTimeout(() => {
+      document.getElementById('stage-complete-overlay').classList.add('hidden');
+      currentStage++;
+      currentQ = 0;
+      updateStagePips();
+      buildDots();
+      showQuestion();
+    }, 2200);
+  }
+
+  function showResults() {
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+
+    const total = REFRESH_STAGES.reduce((sum, s) => sum + s.questions.length, 0);
+    const pct   = calcPercent(totalCorrect, total);
+    const end   = endMessage(pct);
+
+    document.getElementById('res-emoji').textContent   = end.emoji;
+    document.getElementById('res-msg').textContent     = end.msg;
+    document.getElementById('res-points').textContent  = sessionPoints;
+    document.getElementById('res-correct').textContent = totalCorrect;
+
+    const newStars = Math.floor(sessionPoints / 10);
+    document.getElementById('res-stars').innerHTML = '⭐'.repeat(newStars);
+
+    progress = addPoints(progress, sessionPoints);
+    const newBadges = checkNewBadges(progress);
+    saveProgress(progress);
+    document.getElementById('top-points').textContent = progress.totalPoints;
+    newBadges.forEach(b => setTimeout(() => alert(`🏅 תג חדש: ${b.emoji} ${b.label}!`), 600));
+  }
+
+  function restartGame() {
+    document.getElementById('results-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    init();
+  }
+
+  function goHome() { window.location.href = '../index.html'; }
+
+  init();
+</script>
+</body>
+</html>

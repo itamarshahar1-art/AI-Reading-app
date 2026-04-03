@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>פלטפורמת הקריאה</title>
+  <title>עוֹלַם הַמִּילִּים</title>
   <link rel="stylesheet" href="css/style.css" />
   <style>
     .streak-banner {
@@ -60,6 +60,61 @@
     @keyframes fadeOut {
       to { opacity: 0; transform: translateX(100%); }
     }
+    @media (max-width: 600px) {
+      .new-badge-popup { right: 12px; left: 12px; font-size: 1rem; padding: 12px 16px; }
+    }
+
+    /* ===== סיבוב רענון — כרטיס מומלץ ===== */
+    .refresh-card {
+      background: linear-gradient(135deg, #fffbe6, #fff0f0);
+      border: 2.5px solid var(--yellow);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin: 24px 0 8px;
+      position: relative;
+    }
+
+    .refresh-badge {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--text);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .refresh-card-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .refresh-big-emoji { font-size: 2.8rem; flex-shrink: 0; }
+
+    .refresh-card-content h3 { font-size: 1.4rem; margin-bottom: 4px; }
+    .refresh-card-content p  { color: var(--text-light); font-size: 1rem; }
+
+    .refresh-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .skip-btn {
+      background: none;
+      border: none;
+      color: var(--text-light);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .skip-btn:hover { color: var(--text); }
   </style>
 </head>
 <body>
@@ -68,7 +123,7 @@
 <div id="name-setup-screen" class="hidden">
   <div class="name-setup">
     <span style="font-size:4rem">🌟</span>
-    <h1 style="margin-top:16px; color:#FF6B6B">ברוכה הבאה!</h1>
+    <h1 style="margin-top:16px; color:#FF6B6B">ברוכה לעוֹלַם הַמִּילִּים!</h1>
     <p style="font-size:1.2rem; color:#666; margin-top:10px">איך קוראים לך?</p>
     <input
       type="text"
@@ -87,7 +142,7 @@
 
   <!-- פס עליון -->
   <div class="top-bar">
-    <div class="logo">📖 פלטפורמת הקריאה</div>
+    <div class="logo">📖 עוֹלַם הַמִּילִּים</div>
     <div class="points-display">
       ⭐ <span id="top-stars">0</span>
       &nbsp;|&nbsp;
@@ -143,8 +198,24 @@
       </div>
     </div>
 
+    <!-- סיבוב רענון — מומלץ להתחיל כאן -->
+    <div class="refresh-card animate-in" id="refresh-card">
+      <div class="refresh-badge">✨ מומלץ להתחיל כאן</div>
+      <div class="refresh-card-content">
+        <span class="refresh-big-emoji">🔄</span>
+        <div>
+          <h3>סיבוב רענון</h3>
+          <p>חזרה על ניקוד בשלבים — מתחילים מהקל ובונים ביטחון</p>
+        </div>
+      </div>
+      <div class="refresh-actions">
+        <a href="games/refresh.html" class="btn btn-primary">בואי נתחיל! →</a>
+        <button class="skip-btn" onclick="skipRefresh()">דלגי על זה ←</button>
+      </div>
+    </div>
+
     <!-- ארבעת המשחקים -->
-    <h2 style="margin-top:32px; margin-bottom:4px">בחרי משחק 🎮</h2>
+    <h2 style="margin-top:28px; margin-bottom:4px">משחקים נוספים 🎮</h2>
     <div class="games-grid animate-in">
 
       <a href="games/read-match.html" class="game-card game-card-1">
@@ -258,6 +329,11 @@
     }
     streakArea.innerHTML = bannerHTML;
 
+    // כרטיס רענון — מסתיר אם דילגו
+    if (sessionStorage.getItem('skipRefresh')) {
+      document.getElementById('refresh-card').classList.add('hidden');
+    }
+
     // תגים
     renderBadges();
 
@@ -287,6 +363,11 @@
     popup.innerHTML = `${badge.emoji} תג חדש נפתח: ${badge.label}!`;
     document.body.appendChild(popup);
     setTimeout(() => popup.remove(), 4000);
+  }
+
+  function skipRefresh() {
+    sessionStorage.setItem('skipRefresh', '1');
+    document.getElementById('refresh-card').classList.add('hidden');
   }
 
   function confirmReset() {

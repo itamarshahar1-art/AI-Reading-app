@@ -154,6 +154,14 @@
     .attempt-heart.lost { filter: grayscale(1); opacity: 0.35; }
 
     .next-btn-wrap { text-align: center; margin-top: 24px; }
+
+    @media (max-width: 600px) {
+      .track-dot { width: 36px; height: 36px; font-size: 1rem; }
+      .track-line { width: 20px; }
+      .recipe-card { padding: 18px 16px; }
+      .recipe-text { font-size: 1.5rem; line-height: 2; }
+      .question-box { font-size: 1.1rem; padding: 12px 14px; }
+    }
   </style>
 </head>
 <body>
@@ -369,6 +377,7 @@
       markStationDone(currentStation);
 
       document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     } else {
       btn.classList.add('wrong-answer');
@@ -387,6 +396,7 @@
         showFeedback(false, 0, true);
         markStationDone(currentStation);
         document.getElementById('next-btn-wrap').classList.remove('hidden');
+      document.getElementById('next-btn-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
   }

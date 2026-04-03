@@ -754,9 +754,48 @@ a { text-decoration: none; color: inherit; }
 /* ===== רספונסיביות ===== */
 @media (max-width: 600px) {
   h1 { font-size: 1.8rem; }
+  h2 { font-size: 1.4rem; }
+
+  /* top-bar */
+  .top-bar { padding: 10px 14px; }
+  .top-bar .logo {
+    font-size: 1rem;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    margin: 0 8px;
+  }
+  .top-bar .points-display { font-size: 0.95rem; padding: 6px 10px; flex-shrink: 0; }
+  .back-btn { padding: 6px 12px; font-size: 0.9rem; flex-shrink: 0; }
+
+  /* דף בית */
+  .home-container { padding: 20px 16px 60px; }
+  .hero-emoji { font-size: 3rem; }
+  .hero-title { font-size: 1.8rem; }
+  .status-chip { min-width: 100px; padding: 8px 12px; font-size: 1rem; }
   .games-grid { grid-template-columns: 1fr; }
+
+  /* מסך משחק */
+  .game-container { padding: 20px 16px 80px; }
+  .btn-lg { padding: 16px 28px; font-size: 1.3rem; }
+  .emoji-display { font-size: 4rem; }
   .reading-text { font-size: 2rem; }
   .choice-btn { font-size: 1.6rem; padding: 16px 20px; }
+  .feedback-box { font-size: 1.2rem; padding: 14px; }
+
+  /* תוצאות */
+  .results-score { font-size: 2.5rem; }
+
+  /* score-bar */
+  .score-bar { padding: 10px 16px; }
+
+  /* זיכרון */
+  .memory-board { gap: 8px; }
   .memory-board.grid-4x5 { grid-template-columns: repeat(4, 1fr); }
+  .memory-stats { gap: 14px; }
+
+  /* שף */
   .recipe-text { font-size: 1.5rem; }
 }
